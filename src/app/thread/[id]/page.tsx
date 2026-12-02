@@ -37,12 +37,18 @@ export async function generateMetadata({
   const { id } = await params;
   const th = await loadThread(id);
   if (!th) return { title: "Thread", robots: { index: false } };
+
+  const base = siteBase();
   const path = `/thread/${threadParam(th)}`;
+  const fullUrl = `${base}${path}`;
   const desc = describe(th.body);
+  const ogImageUrl = `${fullUrl}/opengraph-image`;
+
   return {
+    metadataBase: new URL(base),
     title: th.title,
     description: desc,
-    alternates: { canonical: path },
+    alternates: { canonical: fullUrl },
     robots:
       th.communities?.visibility === "private"
         ? { index: false, follow: false }
@@ -51,16 +57,26 @@ export async function generateMetadata({
       type: "article",
       title: th.title,
       description: desc,
-      url: path,
+      url: fullUrl,
+      siteName: "Indie GO",
       publishedTime: th.created_at,
       modifiedTime: th.last_activity_at,
       section: th.categories?.name,
       tags: th.tags,
+      images: [
+        {
+          url: ogImageUrl,
+          width: 1200,
+          height: 630,
+          alt: th.title,
+        },
+      ],
     },
     twitter: {
       card: "summary_large_image",
       title: th.title,
       description: desc,
+      images: [ogImageUrl],
     },
   };
 }
