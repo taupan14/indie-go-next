@@ -6,15 +6,20 @@ import { ThemeToggle, LocaleToggle } from "./Toggles";
 import NavLinks from "./NavLinks";
 import MobileMenu from "./MobileMenu";
 import Image from "next/image";
+import { Montserrat } from "next/font/google";
 
-export function Logo({ size = 28 }: { size?: number }) {
+const montserrat = Montserrat({
+  subsets: ["latin"],
+  weight: ["700"], // Sesuaikan ketebalan yang diinginkan
+});
+
+export function Logo({ size = 32 }: { size?: number }) {
   return (
     <Image
-      src="/brand/logo-indie.png"
+      src="/brand/logo-indies.png"
       alt="IndieGo"
-      width={size}
+      width={Math.round(size * (4 / 3))} // Menyesuaikan rasio lebar
       height={size}
-      className="rounded-full object-contain"
     />
   );
 }
@@ -41,7 +46,11 @@ export default async function Header() {
   const brand = (
     <>
       <Logo />
-      <span>Indie Go</span>
+      <span
+        className={`${montserrat.className} text-sm font-bold tracking-wider ms-1`}
+      >
+        INDIE-GO
+      </span>
     </>
   );
 

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import { supabaseServer } from "@/lib/supabase/server";
 import { getLocale, makeT } from "@/i18n";
 import { BannerStrip } from "@/components/Toggles";
@@ -11,6 +12,24 @@ import { PAGE, buildHref, cleanQuery, pickSort, termsOf } from "@/lib/search";
 
 type SP = { q?: string; kat?: string; urut?: string; hal?: string };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<SP>;
+}): Promise<Metadata> {
+  const sp = await searchParams;
+  const filtered = !!(sp.q || sp.kat || sp.urut || sp.hal);
+  const title = sp.q
+    ? `Cari: ${cleanQuery(sp.q)}`
+    : { absolute: "Indie GO — Forum diskusi komunitas" };
+  return {
+    title,
+    alternates: { canonical: "/" },
+    robots: filtered ? { index: false, follow: true } : undefined,
+    openGraph: { url: "/" },
+  };
+}
 
 export default async function Beranda({
   searchParams,
@@ -41,7 +60,7 @@ export default async function Beranda({
         let b = sb
           .from("threads")
           .select(
-            "id,title,upvote_count,comment_count,last_activity_at,categories(name,color),communities(name,slug)",
+            "id,seq,title,upvote_count,comment_count,last_activity_at,categories(name,color),communities(name,slug)",
           )
           .eq("status", "published");
         if (kat) b = b.eq("category_id", kat);
@@ -73,7 +92,7 @@ export default async function Beranda({
   const href = (o: Record<string, string>) =>
     buildHref("/", { q, kat, urut: urut === defSort ? "" : urut, ...o });
   const chip = (on: boolean) =>
-    `inline-flex items-center rounded-md px-3 py-1 text-sm ${on ? "bg-primary text-primary-foreground" : "bg-accent"}`;
+    `inline-flex items-center rounded-full px-3 py-1 text-sm ${on ? "bg-primary text-primary-foreground" : "bg-accent"}`;
   const sorts = searching
     ? ["relevan", "terbaru", "populer"]
     : ["terbaru", "populer"];

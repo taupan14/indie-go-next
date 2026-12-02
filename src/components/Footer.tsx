@@ -4,6 +4,23 @@ import { getLocale, makeT } from "@/i18n";
 import { safeUrl } from "@/lib/media";
 import { Logo } from "./Header";
 import FeedbackDialog from "./FeedbackDialog";
+import { Montserrat } from "next/font/google";
+
+const montserrat = Montserrat({
+  subsets: ["latin"],
+  weight: ["700"], // Sesuaikan ketebalan yang diinginkan
+});
+
+const brand = (
+  <>
+    <Logo />
+    <span
+      className={`${montserrat.className} text-xs font-bold tracking-wider ms-0`}
+    >
+      INDIE-GO
+    </span>
+  </>
+);
 
 export default async function Footer() {
   const t = makeT(await getLocale());
@@ -74,7 +91,7 @@ export default async function Footer() {
 
         <div className="mt-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 text-xs text-muted">
           <span className="flex items-center gap-2 font-medium text-foreground">
-            <Logo /> Indie Go
+            {brand}
           </span>
           <nav
             aria-label="Footer"

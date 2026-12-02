@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { describe } from "@/lib/seo";
+import type { Metadata } from "next";
 import { PAGE, buildHref, cleanQuery, pickSort, termsOf } from "@/lib/search";
 import SearchResults, { Pager } from "@/components/SearchResults";
 import SearchBox from "@/components/SearchBox";
@@ -15,6 +17,52 @@ import { toggleMembership } from "../actions";
 const box = "rounded-xl border border-border bg-surface p-4";
 const btn =
   "rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground";
+
+export async function generateMetadata({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ q?: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const { q } = await searchParams;
+  const sb = await supabaseServer();
+  const { data: c } = await sb
+    .from("communities")
+    .select("name,description,banner_url,visibility")
+    .eq("slug", slug)
+    .maybeSingle();
+  if (!c) return { title: "Komunitas", robots: { index: false } };
+  const path = `/komunitas/${slug}`;
+  const desc = c.description
+    ? describe(c.description)
+    : `Komunitas ${c.name} di Indie GO.`;
+  const img = c.banner_url ? safeUrl(c.banner_url) : null;
+  return {
+    title: c.name,
+    description: desc,
+    alternates: { canonical: path },
+    robots:
+      c.visibility === "private"
+        ? { index: false, follow: false }
+        : q
+          ? { index: false, follow: true }
+          : undefined,
+    openGraph: {
+      type: "website",
+      title: c.name,
+      description: desc,
+      url: path,
+      ...(img ? { images: [img] } : {}),
+    },
+    twitter: {
+      card: img ? "summary_large_image" : "summary",
+      title: c.name,
+      description: desc,
+    },
+  };
+}
 
 export default async function CommunityPage({
   params,
@@ -70,7 +118,7 @@ export default async function CommunityPage({
     memberNow = !!mm;
     superNow = pr?.role === "super_admin";
   }
-  if (!memberNow && !superNow)
+  if (!memberNow && !superNow && c.visibility === "private")
     return (
       <main className="mx-auto max-w-3xl px-4 py-5">
         <div className="overflow-hidden rounded-xl border border-border">
@@ -125,7 +173,7 @@ export default async function CommunityPage({
     : await sb
         .from("threads")
         .select(
-          "id,title,upvote_count,comment_count,last_activity_at,categories(name,color)",
+          "id,seq,title,upvote_count,comment_count,last_activity_at,categories(name,color)",
         )
         .eq("community_id", c.id)
         .eq("status", "published")

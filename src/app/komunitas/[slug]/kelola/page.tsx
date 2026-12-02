@@ -144,6 +144,44 @@ export default async function Kelola({
       <form action={updateCommunity} className="space-y-5">
         <input type="hidden" name="slug" value={slug} />
 
+        <div className={`${ui.card} space-y-2`}>
+          <h2 className="text-sm font-medium">{tt("Visibilitas komunitas")}</h2>
+          <label className="flex items-start gap-2 text-sm">
+            <input
+              type="radio"
+              name="visibility"
+              value="public"
+              defaultChecked={c.visibility !== "private"}
+              className="mt-1"
+            />
+            <span>
+              {tt("Publik")}
+              <span className="block text-xs text-muted">
+                {tt(
+                  "Thread, admin, pengumuman, dan aturan terlihat oleh siapa pun. Hanya anggota yang bisa membuat thread dan berkomentar.",
+                )}
+              </span>
+            </span>
+          </label>
+          <label className="flex items-start gap-2 text-sm">
+            <input
+              type="radio"
+              name="visibility"
+              value="private"
+              defaultChecked={c.visibility === "private"}
+              className="mt-1"
+            />
+            <span>
+              {tt("Privat")}
+              <span className="block text-xs text-muted">
+                {tt(
+                  "Thread, anggota, admin, pengumuman, dan aturan hanya terlihat oleh anggota. Orang lain hanya melihat nama, deskripsi, dan tombol Gabung.",
+                )}
+              </span>
+            </span>
+          </label>
+        </div>
+
         <div className={`${ui.card} space-y-3`}>
           <h2 className="text-sm font-medium">{tt("Banner")}</h2>
           <div className="overflow-hidden rounded-lg border border-border">

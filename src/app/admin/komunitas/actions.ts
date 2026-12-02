@@ -49,14 +49,12 @@ export async function createCommunity(fd: FormData) {
     if (error || !data.user) go("error=invite");
     adminId = data.user!.id;
   }
-  const { error } = await a
-    .from("communities")
-    .insert({
-      slug,
-      name: d.name,
-      description: d.description || null,
-      admin_id: adminId,
-    });
+  const { error } = await a.from("communities").insert({
+    slug,
+    name: d.name,
+    description: d.description || null,
+    admin_id: adminId,
+  });
   if (error) go(error.code === "23505" ? "error=slug" : "error=invalid");
   await audit(user.id, "community.create", `community:${slug}`, {
     admin: adminId,

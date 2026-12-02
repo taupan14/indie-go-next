@@ -15,6 +15,7 @@ const EXT: Record<string, string> = {
 };
 const schema = z.object({
   slug: z.string().regex(/^[a-z0-9-]+$/),
+  visibility: z.enum(["public", "private"]).default("public"),
   description: z.string().trim().max(300).default(""),
   announcement: z.string().trim().max(500).default(""),
   rules: z.string().trim().max(1000).default(""),
@@ -55,6 +56,7 @@ export async function updateCommunity(fd: FormData) {
   if (await checkContent([d.description, d.announcement, d.rules], []))
     back("error=curation");
   const update: Record<string, string | null> = {
+    visibility: d.visibility,
     description: d.description || null,
     announcement: d.announcement || null,
     rules: d.rules || null,

@@ -1,4 +1,9 @@
 import Link from "next/link";
+import { siteBase, describe, jsonLd } from "@/lib/seo";
+import { threadParam } from "@/lib/slug";
+import { loadThread } from "./data";
+import { permanentRedirect } from "next/navigation";
+import type { Metadata } from "next";
 import ConfirmAction from "@/components/ConfirmAction";
 import { notFound } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -24,12 +29,48 @@ const box = "rounded-xl border border-border bg-surface p-4";
 const btn =
   "rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground";
 
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+  const th = await loadThread(id);
+  if (!th) return { title: "Thread", robots: { index: false } };
+  const path = `/thread/${threadParam(th)}`;
+  const desc = describe(th.body);
+  return {
+    title: th.title,
+    description: desc,
+    alternates: { canonical: path },
+    robots:
+      th.communities?.visibility === "private"
+        ? { index: false, follow: false }
+        : undefined,
+    openGraph: {
+      type: "article",
+      title: th.title,
+      description: desc,
+      url: path,
+      publishedTime: th.created_at,
+      modifiedTime: th.last_activity_at,
+      section: th.categories?.name,
+      tags: th.tags,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: th.title,
+      description: desc,
+    },
+  };
+}
+
 export default async function ThreadPage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const { id } = await params;
+  const { id: param } = await params;
   const locale = await getLocale();
   const t = makeT(locale);
   const sb = await supabaseServer();
@@ -41,14 +82,12 @@ export default async function ThreadPage({
     : { data: null };
   const isSuper = me?.role === "super_admin";
 
-  const { data: th } = await sb
-    .from("threads")
-    .select(
-      "*,categories(name,color),communities(id,name,slug,description,member_count,admin_id)",
-    )
-    .eq("id", id)
-    .maybeSingle();
+  const th = await loadThread(param);
   if (!th) notFound();
+  const id: string = th.id;
+  // URL kanonis "/thread/123-judul": UUID lama atau slug yang usang dialihkan permanen (308)
+  if (decodeURIComponent(param) !== threadParam(th))
+    permanentRedirect(`/thread/${threadParam(th)}`);
 
   // Komentar dan interaksi hanya untuk pengguna login (RLS juga menegakkan ini)
   let comments: any[] = [],
@@ -147,6 +186,7 @@ export default async function ThreadPage({
   const avg = th.rating_count ? th.rating_sum / th.rating_count : null;
 
   const roots = comments.filter((c) => !c.parent_id);
+  const canComment = !th.communities || isMember || isSuper; // thread komunitas: hanya anggota yang berkomentar
   const REASONS = [
     "porn",
     "drugs",
@@ -203,6 +243,48 @@ export default async function ThreadPage({
 
   return (
     <main className="mx-auto grid max-w-5xl gap-4 px-4 py-5 md:grid-cols-[minmax(0,1fr)_240px]">
+      {th.communities?.visibility !== "private" && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: jsonLd({
+              "@context": "https://schema.org",
+              "@type": "DiscussionForumPosting",
+              url: `${siteBase()}/thread/${threadParam(th)}`,
+              headline: th.title,
+              text: describe(th.body, 500),
+              inLanguage: locale,
+              datePublished: th.created_at,
+              dateModified: th.last_activity_at,
+              commentCount: th.comment_count,
+              ...(th.categories?.name
+                ? { articleSection: th.categories.name }
+                : {}),
+              ...(th.author_id
+                ? { author: { "@type": "Person", name: nm } }
+                : {}),
+              ...((th.media ?? []).find((m: any) => m.type === "image")
+                ? {
+                    image: (th.media as any[]).find((m) => m.type === "image")
+                      .url,
+                  }
+                : {}),
+              interactionStatistic: [
+                {
+                  "@type": "InteractionCounter",
+                  interactionType: "https://schema.org/LikeAction",
+                  userInteractionCount: th.upvote_count,
+                },
+                {
+                  "@type": "InteractionCounter",
+                  interactionType: "https://schema.org/CommentAction",
+                  userInteractionCount: th.comment_count,
+                },
+              ],
+            }),
+          }}
+        />
+      )}
       <section className="min-w-0">
         <article className={box}>
           <h1 className="text-xl font-medium">{th.title}</h1>
@@ -318,19 +400,26 @@ export default async function ThreadPage({
                       )}
                     </div>
                   ))}
-                <details className="mt-2">
-                  <summary className="cursor-pointer text-xs text-primary">
-                    {t("thread.reply")}
-                  </summary>
-                  <CommentForm parent={c.id} />
-                </details>
+                {canComment && (
+                  <details className="mt-2">
+                    <summary className="cursor-pointer text-xs text-primary">
+                      {t("thread.reply")}
+                    </summary>
+                    <CommentForm parent={c.id} />
+                  </details>
+                )}
               </div>
             ))}
-            {th.status === "published" && (
-              <div className={box}>
-                <CommentForm />
-              </div>
-            )}
+            {th.status === "published" &&
+              (canComment ? (
+                <div className={box}>
+                  <CommentForm />
+                </div>
+              ) : (
+                <p className="text-sm text-muted">
+                  {t("thread.joinToComment")}
+                </p>
+              ))}
           </div>
         )}
       </section>

@@ -38,7 +38,9 @@ export default async function Komunitas({
   }
   let q = sb
     .from("communities")
-    .select("id,slug,name,logo_url,banner_url,member_count,thread_count");
+    .select(
+      "id,slug,name,logo_url,banner_url,member_count,thread_count,visibility",
+    );
   if (term) q = q.or(`name.ilike.%${term}%,description.ilike.%${term}%`);
   if (filter === "diikuti") q = q.in("id", mine.length ? mine : [NIL]);
   q =
@@ -56,7 +58,7 @@ export default async function Komunitas({
     terbaru: t("community.newest"),
   };
   const chip = (on: boolean) =>
-    `rounded-md px-3 py-1 text-sm ${on ? "bg-primary text-primary-foreground" : "bg-accent"}`;
+    `rounded-full px-3 py-1 text-sm ${on ? "bg-primary text-primary-foreground" : "bg-accent"}`;
   const btn =
     "rounded-lg bg-primary px-3 py-1 text-xs font-medium text-primary-foreground";
 
@@ -95,10 +97,22 @@ export default async function Komunitas({
                 <div className="-mt-9 mb-2 w-fit rounded-xl border-2 border-surface">
                   <CommunityLogo c={c} size={40} />
                 </div>
-                <p className="font-medium">{c.name}</p>
+                <p className="font-medium">
+                  {c.name}
+                  {c.visibility === "private" && (
+                    <span
+                      className="ml-1.5 text-xs font-normal text-muted"
+                      title={t("community.private")}
+                    >
+                      🔒
+                    </span>
+                  )}
+                </p>
                 <p className="mt-0.5 text-xs text-muted">
                   {c.member_count} {t("community.membersCount")}
-                  {(mine.includes(c.id) || superAdmin) &&
+                  {(c.visibility !== "private" ||
+                    mine.includes(c.id) ||
+                    superAdmin) &&
                     ` · ${c.thread_count} ${t("community.threads")}`}
                 </p>
               </div>
