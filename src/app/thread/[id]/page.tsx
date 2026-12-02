@@ -38,11 +38,18 @@ export async function generateMetadata({
   const th = await loadThread(id);
   if (!th) return { title: "Thread", robots: { index: false } };
 
-  const base = siteBase();
+  const base = siteBase(); // Pastikan mengembalikan 'https://indiego.co.id'
   const path = `/thread/${threadParam(th)}`;
   const fullUrl = `${base}${path}`;
   const desc = describe(th.body);
-  const ogImageUrl = `${fullUrl}/opengraph-image`;
+
+  // Ambil gambar pertama dari thread jika ada, jika tidak gunakan kartu opengraph-image
+  const firstImage = (th.media ?? []).find(
+    (m: any) => m.type === "image" && m.url,
+  )?.url;
+  const ogImageUrl = firstImage
+    ? safeUrl(firstImage)
+    : `${fullUrl}/opengraph-image`;
 
   return {
     metadataBase: new URL(base),
@@ -63,20 +70,20 @@ export async function generateMetadata({
       modifiedTime: th.last_activity_at,
       section: th.categories?.name,
       tags: th.tags,
-      images: [
-        {
-          url: ogImageUrl,
-          width: 1200,
-          height: 630,
-          alt: th.title,
-        },
-      ],
+      images: ogImageUrl
+        ? [
+            {
+              url: ogImageUrl,
+              alt: th.title,
+            },
+          ]
+        : [],
     },
     twitter: {
       card: "summary_large_image",
       title: th.title,
       description: desc,
-      images: [ogImageUrl],
+      images: ogImageUrl ? [ogImageUrl] : [],
     },
   };
 }

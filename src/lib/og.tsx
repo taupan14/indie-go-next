@@ -1,7 +1,21 @@
 import { ImageResponse } from "next/og";
 
+async function toDataUrl(url?: string): Promise<string | undefined> {
+  if (!url) return undefined;
+  try {
+    const res = await fetch(url, { next: { revalidate: 3600 } });
+    if (!res.ok) return undefined;
+    const contentType = res.headers.get("content-type") || "image/jpeg";
+    const buffer = await res.arrayBuffer();
+    const base64 = Buffer.from(buffer).toString("base64");
+    return `data:${contentType};base64,${base64}`;
+  } catch {
+    return undefined;
+  }
+}
+
 /** Kartu gambar untuk pratinjau tautan (Open Graph / Twitter): 1200×630, merah merek, judul besar. */
-export function ogCard({
+export async function ogCard({
   title,
   subtitle,
   bg,
@@ -11,6 +25,8 @@ export function ogCard({
   bg?: string;
 }) {
   const t = title.length > 110 ? title.slice(0, 107) + "..." : title;
+  const bgDataUrl = await toDataUrl(bg);
+
   return new ImageResponse(
     <div
       style={{
@@ -22,9 +38,9 @@ export function ogCard({
         color: "#F4E6DA",
       }}
     >
-      {bg && (
+      {bgDataUrl && (
         <img
-          src={bg}
+          src={bgDataUrl}
           width={1200}
           height={630}
           style={{
@@ -37,7 +53,7 @@ export function ogCard({
           }}
         />
       )}
-      {bg && (
+      {bgDataUrl && (
         <div
           style={{
             position: "absolute",
